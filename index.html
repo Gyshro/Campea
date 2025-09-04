@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Golden Hour</title>
+<style>
+  :root{
+    --bg1:#0b0f14;
+    --bg2:#0e1218;
+    --card:#121823;
+    --ink:#e9eef2;
+    --muted:#c5cbd3;
+    --accent:#ffc14d;
+    --accent2:#ff8a65;
+    --shadow:0 20px 60px rgba(0,0,0,.45);
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{width:min(900px,96vw);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.06);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .stage{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .type{font-weight:900;font-size:clamp(22px,6vw,40px);text-align:center;letter-spacing:.3px}
+  .caret{display:inline-block;width:1ch;margin-left:2px;border-right:2px solid var(--ink);animation:blink 1s steps(2,end) infinite}
+  @keyframes blink{50%{border-color:transparent}}
+  .fade-in{animation:fade .5s ease both}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+  .introBtns{display:flex;gap:10px;margin-top:8px;opacity:0;transform:translateY(6px);pointer-events:none;transition:.45s ease}
+  .introBtns.show{opacity:1;transform:none;pointer-events:auto}
+  .btn{border:none;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,var(--accent),#ffac00);color:#1a1200}
+  .btn.ghost{background:#ffffff0f;border:1px solid #ffffff1f;color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+
+  .image{width:100%;max-height:52vh;border-radius:14px;object-fit:contain;background:#0c0f14;border:1px solid #ffffff10}
+  .text{max-width:900px;text-align:center;line-height:1.6;color:var(--muted);font-size:clamp(14px,3.8vw,18px);padding:0 8px}
+  .choices{display:flex;gap:10px;margin-top:8px}
+  .choice{background:linear-gradient(180deg,var(--accent2),#ff7043);color:#1a0a05;border:none;border-radius:12px;padding:12px 16px;font-weight:900}
+  .choice.alt{background:#ffffff12;color:#fff;border:1px solid #ffffff30}
+
+  .nav{display:flex;justify-content:space-between;margin-top:12px}
+  .nav-btn{background:#ffffff10;border:1px solid #ffffff22;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .nav-btn[disabled]{opacity:.45;pointer-events:none}
+  .right{margin-left:auto}
+  .info{font-size:12px;opacity:.7;text-align:center;margin-top:6px}
+
+  /* Mobile tweaks */
+  @media (max-width:420px){
+    .card{padding:14px}
+    .nav{gap:8px}
+    .nav-btn{padding:10px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="stage" id="stage">
+      <!-- Conteúdo é controlado via JS -->
+    </div>
+
+    <div class="nav">
+      <button id="btnPrev" class="nav-btn">⬅️ Voltar</button>
+      <button id="btnNext" class="nav-btn right">Avançar ➡️</button>
+    </div>
+    <div class="info">DICA: toque no texto para concluir a digitação mais rápido.</div>
+  </div>
+</div>
+
+<!-- Música (adicione seu arquivo) -->
+<audio id="bgm" src="musicaa.mp3" preload="auto" loop></audio>
+
+<script>
+/* =========================
+   CONFIGURÁVEL POR VOCÊ
+   ========================= */
+/* Imagens de cada cena (troque os caminhos) */
+const IMGS = {
+  scene1: "foto1.jpg",     // após clicar nos botões iniciais
+  scene2: "foto2.webp",    // cena das escolhas (Ajudar/Não ajudar)
+  ajudar: "foto3.jpg",     // imagem que aparece se escolher Ajudar
+  nao:    "foto4.jpg",     // imagem que aparece se escolher Não ajudar
+  scene4: "foto5.jpg",
+  scene5: "foto6.jpg"
+};
+
+/* Textos (substitua por seus textos grandes) */
+const TEXTS = {
+  intro: "Golden Hour 😏",
+  scene1: "Golden Hour. Também chamada de hora de ouro, e o que tem a ver eu falar sobre isso? Porque é nada mais do que aquela hora da tarde em que o sol reluz feixes de luzes que deixam os céus dourados, e eu também chamo de meu intervalo favorito do dia. É um horário em que tudo ganha uma cor mais viva, em que até os mínimos feixes de luzes por brechas pequenas se tornam um dourado tão lindo e reluzente que é impossível não se impressionar. Um momento que até o que parecia comum, totalmente banal e superficial acaba se tornando especial, assim como uma certa pessoa que está lendo isso que por sinal, chega a duvidar de suas capacidades sendo que até as pequenas coisas que pensa e desenvolva são tão grandiosas que ainda terá o devido reconhecimento que merece. Diante das cobranças que se passa nesses pensamentos vastos, a, que se cobra por não ter o retorno imediato do que entrega, é essa hora rara do dia que ilumina mesmo quando não percebe diante de uma rotina e um dia a dia repetitivo.",
+  scene2Tip: "Inclusive, é uma hora que contagia e que chega a arder de tanto brilho, pra não dizer o calor dessa hora. Contagia como chamas, e as vezes sinto que estou em constante combustão quando perto dessa sua reluzência. Beira ao extremo dizer que é como se houvesse um segundo sol na terra, e é neste sol de você que eu vejo um maravilhoso incêndio incandescente com o potencial pra ser mais do que pensa, de uma forma que o mundo há de reconhecer cada feixe seu um dia. E enquanto isso não acontecer, eu me vejo em meio as toda essa incandescência e talvez esteja ficando até quente aqui.... ( me ajuda, irei pegar fogo com esse seu brilho )!",
+  ajudar: "Eu sei que você certamente deve ter testado as duas opções, e agora clicou em ajudar... mas saiba que é nesse seu calor desse seu brilho intenso que eu quero me queimar. Essa mesma estrela em sí de quando você era bem pequena que começou, com o tempo, a ganhar cada vez mais intensidade e olhe pra você agora? Você se tornou e ainda tá se tornando alguém cada dia mais visível, cada dia um pouco mais brilhosa do que o normal e diferente do que você pensa, não é uma fagulha. Você é um astro visível que teima em iluminar até quando acha que fracassou. Sei que inclusive, você deve achar isso agora, e então vejo esvair um pouco hoje o brilho intenso da menina brilhante e incrível com diversos sonhos desde quando menor, que sonhava em alcançar o mundo inteiro na palma da sua mão e que queria impressionar todos a sua volta e provar que é capaz. Mas essa menina não está morta ai dentro e quero que saiba disso. Quero que saiba que você está destinada ainda ao melhor possível, sei que o que você fez no início desse mês, mais ninguém conseguiria replicar do tanto que você se doou e mesmo que de uma forma aparente você ainda se cobre muito, você fez o que pôde e até aqui, parabéns pelo o que você fez, estrelinha. ",
+  nao:    "Vai me deixar queimar aqui? Bom, já sabia que ia apertar nisso. Eu sei que você certamente deve ter testado as duas opções, e agora clicou nessa... mas saiba que é nesse seu calor desse seu brilho intenso que eu quero me queimar. Essa mesma estrela em sí de quando você era bem pequena que começou, com o tempo, a ganhar cada vez mais intensidade e olhe pra você agora? Você se tornou e ainda tá se tornando alguém cada dia mais visível, cada dia um pouco mais brilhosa do que o normal e diferente do que você pensa, não é uma fagulha. Você é um astro visível que teima em iluminar até quando acha que fracassou. Sei que inclusive, você deve achar isso agora, e então vejo esvair um pouco hoje o brilho intenso da menina brilhante e incrível com diversos sonhos desde quando menor, que sonhava em alcançar o mundo inteiro na palma da sua mão e que queria impressionar todos a sua volta e provar que é capaz. Mas essa menina não está morta ai dentro e quero que saiba disso. Quero que saiba que você está destinada ainda ao melhor possível, sei que o que você fez no início desse mês, mais ninguém conseguiria replicar do tanto que você se doou e mesmo que de uma forma aparente você ainda se cobre muito, você fez o que pude e até aqui, parabéns pelo o que você fez, estrelinha. ",
+  scene4: "Só você sabe a sua trajetória, das curvas que não cabem nas fotos, os atalhos que deram errado pra você e até os dias em que o corpo ficou, mas a coragem foi te puxando pela mão. Só você sabe o peso das tentativas silenciosas e dos seus rascunhos reescritos, as noites quase em claro perdendo sono e as lágrimas que você enxugou antes de alguém notar, o cuidado que você oferece mesmo quando o mundo está áspero contigo, tentando apagar o seu brilho de ouro. Mas é ai que mora todo o explendor dessa beleza pura, porque é nessas pequenas coisas que você molda de pouco a pouco toda a órbita do seu destino incrível que está por vir. E olha, eu não tenho como afirmar pelos céus, mas se eu pudesse apostar diria que Deus está MUITO orgulhoso, orgulhoso da forma de como você faz as coisas, de se importar tanto. Do carinho que coloca nas mínimas coisas, do jeito como você escolhe ser luz do Golden Hour ( literalmente aquela luz daquele mesmo horário que você usou mais cedo pra tirar foto e ficar espetacular daquele jeito ), quando na verdade pra muitos seria mais fácil desistir. Deus vê quando você respira fundo em vez de explodir, mas ele confia muito em você assim como eu e muitas pessoas a sua volta. E saiba que você merece cuidar de sí mesma assim como a mesma ternura que você tenta dedicar as coisas do mundo, hoje você merece descansar sem culpa nenhuma e celebrar a pequena vitória de estar aonde está.",
+  scene5: "E só pra constar, você não está atrasada. Você sempre está em constante construção, e geralmente o divino constrói as suas melhores obras em silêncio e depois revela no tempo certo. Saiba que o seu valor não depende do resultado de hoje, mas do seu coraçãozinho de ouro que se doa em cada tentativa. Não é a perfeição imediata que faz a estrela nascer, mas a persistência de queimar mesmo quando ninguém está olhando e você consegue ser assim o tempo todo. Seu valor não é um prêmio entregue em um pódio ele é tecido em cada gesto seu e em cada noite que você insistiu, em cada vez que acreditou mesmo quando o mundo parecia desacreditar. E acredite, você vai vir assim como entardecer dourado que eu te dedico, porque você é essa coloração fixa que aparece lá no horizonte no fim da tarde, anunciando sempre o mais belo que floresce em você. Portanto quero que você se permita ser iluminada e ser parabenizada por cada brilho seu que se ascende, e que se permita descansar e saber que quando a sua hora dourada voltar a se assentar em você, vai ser impossível não reconhecer o que sempre foi óbvio. Que você já era a luz da minha hora favorita e sempre foi pra muitos."
+};
+
+/* =========================
+   DIGITAÇÃO: ajustado para ficar mais lento e natural
+   ========================= */
+/* Tempo base por caractere (maior valor = mais lento). 
+   Mude aqui se quiser acelerar/diminuir — valor em ms. */
+const TYPE_SPEED = 80;
+
+/* =========================
+   ESTADO E ESTRUTURA
+   ========================= */
+let idx = 0;           // 0=intro, 1..N = cenas
+let escolha = null;    // "ajudar" | "nao"
+const stage   = document.getElementById('stage');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const bgm     = document.getElementById('bgm');
+
+/* =========================
+   FUNÇÕES DE UI
+   ========================= */
+function h(tag, attrs={}, ...children){
+  const el = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(k === 'class') el.className = v;
+    else if(k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if(k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  children.forEach(c => c && el.append(c));
+  return el;
+}
+
+function clearStage(){ stage.innerHTML = ''; }
+
+function playMusic(){
+  bgm.volume = 0.9;
+  bgm.play().catch(()=>{/* mobile bloqueará até interação; já estamos em clique */});
+}
+
+// retorna delay para dado caractere, adicionando pausas naturais
+function getDelayForChar(ch){
+  if(!ch) return TYPE_SPEED;
+  if(ch === '\n') return TYPE_SPEED * 10;
+  if(ch === ' ') return Math.round(TYPE_SPEED * 0.50);        // espaço mais curto
+  if(ch === ',' ) return Math.round(TYPE_SPEED * 1.8);       // pausa curta
+  if(ch === ';' ) return Math.round(TYPE_SPEED * 2.2);
+  if(ch === ':' ) return Math.round(TYPE_SPEED * 2.2);
+  if(ch === '.' ) return Math.round(TYPE_SPEED * 5.5);       // ponto pede pausa maior
+  if(ch === '!' || ch === '?') return Math.round(TYPE_SPEED * 5.5);
+  // pequenas palavras ou transições podem ter leve variação aleatória
+  const jitter = Math.floor(Math.random() * 16) - 8; // -8..+7 ms
+  return Math.max(12, TYPE_SPEED + jitter);
+}
+
+// tipagem letra por letra (usa getDelayForChar para pausas naturais)
+async function typeInto(el, text){
+  el.textContent = '';
+  const caret = h('span', {class:'caret'});
+  el.append(caret);
+
+  let i = 0, stopped = false;
+
+  const finish = () => {
+    stopped = true;
+    el.textContent = text; // completa
+  };
+
+  el.onclick = finish; // tocar no texto para pular
+
+  while(!stopped && i < text.length){
+    const char = text[i];
+    // inserir o caractere antes do caret
+    el.insertBefore(document.createTextNode(char), caret);
+    i++;
+    const delay = getDelayForChar(char);
+    await new Promise(r => setTimeout(r, delay));
+  }
+  el.onclick = null;
+  caret.remove();
+}
+
+function preloadImages(...srcs){
+  srcs.forEach(s => { const im = new Image(); im.src = s; });
+}
+
+/* =========================
+   RENDER DE CADA TELA
+   ========================= */
+async function render(){
+  clearStage();
+
+  // controla setas
+  btnPrev.disabled = (idx === 0);
+  btnNext.disabled = (idx === 0); // só libera depois da cena 1 aparecer
+
+  if(idx === 0){ // INTRO
+    const t = h('div',{class:'type fade-in', id:'introText'});
+    stage.append(t);
+
+    // botões
+    const buttons = h('div',{class:'introBtns', id:'introBtns'},
+      h('button',{class:'btn primary', onclick:onStart}, "😏"),
+      h('button',{class:'btn ghost', onclick:onStart}, "você é doido")
+    );
+    stage.append(buttons);
+
+    await typeInto(t, TEXTS.intro);
+    buttons.classList.add('show');
+    btnNext.disabled = true; // na intro, avançar só pelos botões
+    return;
+  }
+
+  if(idx === 1){
+    // Cena 1: imagem + texto
+    const img = h('img',{class:'image fade-in', src:IMGS.scene1, alt:'Cena 1'});
+    const tx  = h('div',{class:'text', id:'tx'});
+    stage.append(img, tx);
+    await typeInto(tx, TEXTS.scene1);
+    btnNext.disabled = false;
+    return;
+  }
+
+  if(idx === 2){
+    // Cena 2: imagem + escolhas
+    const img = h('img',{class:'image fade-in', src:IMGS.scene2, alt:'Cena 2'});
+    const tip = h('div',{class:'text', id:'tx'});
+    const box = h('div',{class:'choices fade-in'},
+      h('button',{class:'choice',   onclick:()=>choose('ajudar')}, 'Ajudar'),
+      h('button',{class:'choice alt',onclick:()=>choose('nao')}, 'Não ajudar')
+    );
+    stage.append(img, tip, box);
+    await typeInto(tip, TEXTS.scene2Tip);
+    // pode voltar à cena 1; avançar só após escolher
+    btnNext.disabled = true;
+    return;
+  }
+
+  if(idx === 3){
+    // Cena 3: depende da escolha
+    const key = escolha || 'ajudar';
+    const src = key === 'ajudar' ? IMGS.ajudar : IMGS.nao;
+    const text = key === 'ajudar' ? TEXTS.ajudar : TEXTS.nao;
+
+    const img = h('img',{class:'image fade-in', src:src, alt:'Cena 3'});
+    const tx  = h('div',{class:'text', id:'tx'});
+    stage.append(img, tx);
+    await typeInto(tx, text);
+    btnNext.disabled = false;
+    return;
+  }
+
+  if(idx === 4){
+    const img = h('img',{class:'image fade-in', src:IMGS.scene4, alt:'Cena 4'});
+    const tx  = h('div',{class:'text', id:'tx'});
+    stage.append(img, tx);
+    await typeInto(tx, TEXTS.scene4);
+    btnNext.disabled = false;
+    return;
+  }
+
+  if(idx === 5){
+    const img = h('img',{class:'image fade-in', src:IMGS.scene5, alt:'Cena 5'});
+    const tx  = h('div',{class:'text', id:'tx'});
+    stage.append(img, tx);
+    await typeInto(tx, TEXTS.scene5);
+    // última: poderia trocar botão Avançar por “Fim”/“Recomeçar” se quiser
+    btnNext.disabled = true;
+    return;
+  }
+}
+
+/* =========================
+   HANDLERS
+   ========================= */
+function onStart(){
+  playMusic();
+  idx = 1;
+  render();
+}
+
+function choose(k){
+  escolha = k;        // "ajudar" ou "nao"
+  idx = 3;            // vai para a cena correspondente
+  playMusic();        // garante música tocando
+  render();
+}
+
+btnPrev.addEventListener('click', ()=>{ if(idx>0){ idx--; render(); }});
+btnNext.addEventListener('click', ()=>{ if(idx<5){ idx++; render(); }});
+
+/* =========================
+   BOOT
+   ========================= */
+preloadImages(IMGS.scene1, IMGS.scene2, IMGS.ajudar, IMGS.nao, IMGS.scene4, IMGS.scene5);
+render();
+</script>
+</body>
+</html>
